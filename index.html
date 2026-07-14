@@ -1,0 +1,857 @@
+html_code = '''<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Film.lk - සිංහල චිත්‍රපට</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #0D0D0D;
+            --bg2: #1A1A1A;
+            --card: #141414;
+            --red: #E50914;
+            --red-dark: #b20710;
+            --white: #FFFFFF;
+            --gray: #B3B3B3;
+            --border: #2A2A2A;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', 'Noto Sans Sinhala', sans-serif;
+            background: var(--bg);
+            color: var(--white);
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--red); border-radius: 4px; }
+
+        /* Navbar */
+        .navbar {
+            position: fixed; top: 0; width: 100%; z-index: 1000;
+            padding: 15px 5%; display: flex; justify-content: space-between; align-items: center;
+            background: linear-gradient(180deg, rgba(0,0,0,0.9) 0%, transparent 100%);
+            transition: all 0.3s ease;
+        }
+        .navbar.scrolled { background: rgba(13,13,13,0.95); backdrop-filter: blur(10px); }
+        .logo { display: flex; align-items: center; gap: 8px; font-size: 28px; font-weight: 900; color: var(--red); text-decoration: none; }
+        .logo i { color: var(--white); }
+        .logo span { color: var(--white); font-weight: 400; }
+        .nav-links { display: flex; gap: 30px; list-style: none; }
+        .nav-links a { color: var(--gray); text-decoration: none; font-size: 14px; font-weight: 500; transition: all 0.3s; position: relative; }
+        .nav-links a:hover, .nav-links a.active { color: var(--white); }
+        .nav-links a::after { content: ''; position: absolute; bottom: -5px; left: 0; width: 0; height: 2px; background: var(--red); transition: all 0.3s; }
+        .nav-links a:hover::after, .nav-links a.active::after { width: 100%; }
+        .nav-right { display: flex; align-items: center; gap: 20px; }
+        .search-box { position: relative; }
+        .search-box input { background: rgba(255,255,255,0.1); border: 1px solid transparent; border-radius: 25px; padding: 8px 15px 8px 35px; color: var(--white); width: 200px; transition: all 0.3s; font-size: 14px; }
+        .search-box input:focus { outline: none; border-color: var(--red); width: 280px; background: rgba(255,255,255,0.15); }
+        .search-box i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--gray); font-size: 13px; }
+        .nav-icons { display: flex; gap: 15px; align-items: center; }
+        .nav-icons i { font-size: 18px; color: var(--white); cursor: pointer; transition: all 0.3s; }
+        .nav-icons i:hover { color: var(--red); transform: scale(1.1); }
+        .watchlist-count { position: absolute; top: -8px; right: -8px; background: var(--red); color: white; font-size: 10px; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+        .menu-toggle { display: none; font-size: 24px; cursor: pointer; }
+
+        /* Hero */
+        .hero-banner {
+            position: relative; height: 85vh; min-height: 600px;
+            background: linear-gradient(90deg, rgba(13,13,13,0.95) 0%, rgba(13,13,13,0.4) 50%, transparent 100%),
+                        url('https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=1920') center/cover;
+            display: flex; align-items: center; padding: 0 5%;
+        }
+        .hero-content { max-width: 600px; animation: fadeInUp 1s ease; }
+        .hero-badge { display: inline-block; background: var(--red); color: white; padding: 5px 15px; border-radius: 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; margin-bottom: 20px; letter-spacing: 2px; }
+        .hero-title { font-size: 52px; font-weight: 900; line-height: 1.1; margin-bottom: 15px; text-shadow: 2px 2px 10px rgba(0,0,0,0.8); }
+        .hero-meta { display: flex; gap: 20px; margin-bottom: 20px; font-size: 14px; color: var(--gray); }
+        .hero-meta span { display: flex; align-items: center; gap: 5px; }
+        .hero-meta .rating { color: #FFD700; }
+        .hero-desc { font-size: 16px; line-height: 1.6; color: var(--gray); margin-bottom: 30px; max-width: 500px; }
+        .hero-buttons { display: flex; gap: 15px; }
+        .btn { padding: 12px 30px; border-radius: 6px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.3s; display: inline-flex; align-items: center; gap: 8px; border: none; text-decoration: none; }
+        .btn-primary { background: var(--red); color: white; }
+        .btn-primary:hover { background: var(--red-dark); transform: translateY(-2px); box-shadow: 0 5px 20px rgba(229,9,20,0.4); }
+        .btn-secondary { background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.2); }
+        .btn-secondary:hover { background: rgba(255,255,255,0.2); transform: translateY(-2px); }
+
+        /* Categories */
+        .categories-section { padding: 30px 5%; background: var(--bg); }
+        .categories-scroll { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 10px; }
+        .categories-scroll::-webkit-scrollbar { display: none; }
+        .category-chip { flex-shrink: 0; padding: 10px 24px; background: var(--bg2); border: 1px solid var(--border); border-radius: 25px; color: var(--gray); font-size: 14px; cursor: pointer; transition: all 0.3s; white-space: nowrap; }
+        .category-chip:hover, .category-chip.active { background: var(--red); color: white; border-color: var(--red); transform: translateY(-2px); }
+
+        /* Sections */
+        .section { padding: 40px 5%; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .section-title { font-size: 24px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+        .section-title i { color: var(--red); }
+        .see-all { color: var(--red); text-decoration: none; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 5px; transition: all 0.3s; }
+        .see-all:hover { gap: 10px; }
+
+        /* Movie Carousel */
+        .movie-carousel { position: relative; }
+        .movie-row { display: flex; gap: 20px; overflow-x: auto; scroll-behavior: smooth; padding: 10px 0; scrollbar-width: none; }
+        .movie-row::-webkit-scrollbar { display: none; }
+        .carousel-btn { position: absolute; top: 50%; transform: translateY(-50%); width: 45px; height: 45px; background: rgba(0,0,0,0.7); border: 1px solid rgba(255,255,255,0.1); border-radius: 50%; color: white; font-size: 18px; cursor: pointer; z-index: 10; display: flex; align-items: center; justify-content: center; transition: all 0.3s; }
+        .carousel-btn:hover { background: var(--red); border-color: var(--red); }
+        .carousel-btn.prev { left: -20px; }
+        .carousel-btn.next { right: -20px; }
+
+        /* Movie Card */
+        .movie-card { flex-shrink: 0; width: 220px; background: var(--card); border-radius: 12px; overflow: hidden; transition: all 0.3s; cursor: pointer; position: relative; border: 1px solid var(--border); }
+        .movie-card:hover { transform: translateY(-8px) scale(1.02); box-shadow: 0 15px 40px rgba(0,0,0,0.6); border-color: rgba(229,9,20,0.3); }
+        .movie-card:hover .movie-overlay { opacity: 1; }
+        .movie-poster { position: relative; width: 100%; height: 320px; overflow: hidden; }
+        .movie-poster img { width: 100%; height: 100%; object-fit: cover; transition: all 0.3s; }
+        .movie-card:hover .movie-poster img { transform: scale(1.1); }
+        .quality-badge { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.8); color: var(--red); padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 700; border: 1px solid rgba(229,9,20,0.3); }
+        .new-badge { position: absolute; top: 10px; left: 10px; background: var(--red); color: white; padding: 4px 10px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+        .imdb-badge { position: absolute; bottom: 10px; left: 10px; background: rgba(0,0,0,0.8); color: #FFD700; padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 4px; }
+        .movie-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(0deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.3) 50%, transparent 100%); opacity: 0; transition: all 0.3s; display: flex; flex-direction: column; justify-content: flex-end; padding: 20px; gap: 10px; }
+        .overlay-buttons { display: flex; gap: 8px; }
+        .overlay-btn { flex: 1; padding: 8px; border-radius: 6px; border: none; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; justify-content: center; gap: 5px; }
+        .overlay-btn.watch { background: var(--red); color: white; }
+        .overlay-btn.watch:hover { background: var(--red-dark); }
+        .overlay-btn.download { background: rgba(255,255,255,0.15); color: white; border: 1px solid rgba(255,255,255,0.2); }
+        .overlay-btn.download:hover { background: rgba(255,255,255,0.25); }
+        .fav-btn { position: absolute; top: 10px; right: 50px; width: 32px; height: 32px; border-radius: 50%; background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.2); color: white; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.3s; font-size: 13px; }
+        .fav-btn:hover, .fav-btn.active { background: var(--red); border-color: var(--red); }
+        .movie-info { padding: 15px; }
+        .movie-name { font-size: 15px; font-weight: 600; margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .movie-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--gray); }
+        .movie-meta-left { display: flex; gap: 10px; }
+        .movie-rating { color: #FFD700; display: flex; align-items: center; gap: 3px; }
+        .movie-lang { background: rgba(255,255,255,0.1); padding: 2px 8px; border-radius: 4px; font-size: 10px; }
+
+        /* Movie Detail Page */
+        .movie-detail { display: none; padding-top: 70px; min-height: 100vh; }
+        .movie-detail.active { display: block; }
+        .detail-hero { position: relative; height: 70vh; background-size: cover; background-position: center; display: flex; align-items: flex-end; padding: 0 5% 60px; }
+        .detail-hero::before { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, var(--bg) 0%, transparent 60%), linear-gradient(90deg, var(--bg) 0%, transparent 50%); }
+        .detail-content { position: relative; z-index: 2; display: flex; gap: 40px; max-width: 1200px; width: 100%; }
+        .detail-poster { width: 300px; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.8); flex-shrink: 0; }
+        .detail-poster img { width: 100%; display: block; }
+        .detail-info { flex: 1; }
+        .detail-title { font-size: 42px; font-weight: 900; margin-bottom: 15px; }
+        .detail-meta { display: flex; gap: 20px; margin-bottom: 20px; flex-wrap: wrap; }
+        .detail-meta-item { display: flex; align-items: center; gap: 6px; color: var(--gray); font-size: 14px; }
+        .detail-meta-item.rating { color: #FFD700; font-weight: 700; }
+        .detail-tags { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .detail-tag { padding: 6px 16px; background: rgba(255,255,255,0.1); border-radius: 20px; font-size: 13px; color: var(--gray); }
+        .detail-desc { font-size: 15px; line-height: 1.7; color: var(--gray); margin-bottom: 25px; max-width: 700px; }
+        .detail-buttons { display: flex; gap: 15px; margin-bottom: 30px; }
+        .detail-buttons .btn { padding: 14px 35px; font-size: 16px; }
+
+        /* Cast */
+        .cast-section { padding: 40px 5%; }
+        .cast-grid { display: flex; gap: 20px; overflow-x: auto; padding: 10px 0; }
+        .cast-card { flex-shrink: 0; text-align: center; width: 100px; }
+        .cast-img { width: 100px; height: 100px; border-radius: 50%; overflow: hidden; margin-bottom: 10px; border: 2px solid var(--border); }
+        .cast-img img { width: 100%; height: 100%; object-fit: cover; }
+        .cast-name { font-size: 13px; font-weight: 600; }
+        .cast-role { font-size: 11px; color: var(--gray); }
+
+        /* Screenshots */
+        .screenshots-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; }
+        .screenshot { border-radius: 8px; overflow: hidden; cursor: pointer; transition: all 0.3s; }
+        .screenshot:hover { transform: scale(1.03); }
+        .screenshot img { width: 100%; display: block; }
+
+        /* Download */
+        .download-section { padding: 40px 5%; background: var(--bg2); }
+        .download-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .download-table th, .download-table td { padding: 15px 20px; text-align: left; border-bottom: 1px solid var(--border); }
+        .download-table th { color: var(--gray); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+        .download-table td { font-size: 14px; }
+        .quality-tag { display: inline-block; padding: 5px 12px; border-radius: 4px; font-weight: 700; font-size: 12px; }
+        .quality-4k { background: rgba(229,9,20,0.2); color: var(--red); border: 1px solid rgba(229,9,20,0.3); }
+        .quality-1080 { background: rgba(255,215,0,0.1); color: #FFD700; border: 1px solid rgba(255,215,0,0.2); }
+        .quality-720 { background: rgba(100,200,100,0.1); color: #64c864; border: 1px solid rgba(100,200,100,0.2); }
+        .quality-480 { background: rgba(100,150,255,0.1); color: #6496ff; border: 1px solid rgba(100,150,255,0.2); }
+        .download-btn-sm { padding: 8px 20px; background: var(--red); color: white; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.3s; display: inline-flex; align-items: center; gap: 6px; }
+        .download-btn-sm:hover { background: var(--red-dark); transform: translateY(-2px); }
+
+        /* Comments */
+        .comments-section { padding: 40px 5%; }
+        .comment-form { display: flex; gap: 15px; margin-bottom: 30px; }
+        .comment-input { flex: 1; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 15px; color: var(--white); font-size: 14px; resize: none; }
+        .comment-input:focus { outline: none; border-color: var(--red); }
+        .comment-list { display: flex; flex-direction: column; gap: 20px; }
+        .comment-item { background: var(--bg2); padding: 20px; border-radius: 10px; border: 1px solid var(--border); }
+        .comment-header { display: flex; justify-content: space-between; margin-bottom: 10px; }
+        .comment-author { font-weight: 600; display: flex; align-items: center; gap: 10px; }
+        .comment-avatar { width: 35px; height: 35px; border-radius: 50%; background: var(--red); display: flex; align-items: center; justify-content: center; font-weight: 700; }
+        .comment-time { font-size: 12px; color: #808080; }
+        .comment-text { color: var(--gray); font-size: 14px; line-height: 1.6; }
+
+        /* Footer */
+        .footer { background: var(--bg2); padding: 60px 5% 30px; border-top: 1px solid var(--border); }
+        .footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 40px; margin-bottom: 40px; }
+        .footer-col h4 { font-size: 16px; margin-bottom: 20px; color: var(--white); }
+        .footer-col ul { list-style: none; }
+        .footer-col ul li { margin-bottom: 12px; }
+        .footer-col ul li a { color: var(--gray); text-decoration: none; font-size: 14px; transition: all 0.3s; }
+        .footer-col ul li a:hover { color: var(--red); padding-left: 5px; }
+        .footer-bottom { text-align: center; padding-top: 30px; border-top: 1px solid var(--border); color: #808080; font-size: 13px; }
+
+        /* Animations */
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+
+        /* Modal */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(5px); z-index: 2000; display: none; align-items: center; justify-content: center; padding: 20px; }
+        .modal-overlay.active { display: flex; }
+        .modal { background: var(--bg2); border-radius: 16px; width: 100%; max-width: 600px; max-height: 80vh; overflow: hidden; border: 1px solid var(--border); animation: fadeInUp 0.3s ease; }
+        .modal-header { padding: 20px 25px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h3 { font-size: 20px; }
+        .modal-close { background: none; border: none; color: var(--gray); font-size: 24px; cursor: pointer; transition: all 0.3s; }
+        .modal-close:hover { color: var(--red); transform: rotate(90deg); }
+        .modal-body { padding: 20px 25px; overflow-y: auto; max-height: 60vh; }
+        .watchlist-empty { text-align: center; padding: 40px; color: var(--gray); }
+        .watchlist-empty i { font-size: 48px; margin-bottom: 15px; color: #808080; }
+
+        /* Toast */
+        #toast { position: fixed; bottom: 30px; right: 30px; background: var(--bg2); border: 1px solid var(--red); padding: 15px 25px; border-radius: 10px; display: none; align-items: center; gap: 10px; z-index: 3000; box-shadow: 0 5px 20px rgba(0,0,0,0.5); animation: fadeInUp 0.3s ease; }
+        #toast i { color: var(--red); }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .nav-links { display: none; }
+            .hero-title { font-size: 36px; }
+            .detail-content { flex-direction: column; align-items: center; }
+            .detail-poster { width: 200px; }
+        }
+        @media (max-width: 768px) {
+            .navbar { padding: 12px 4%; }
+            .search-box input { width: 140px; padding: 6px 10px 6px 30px; }
+            .search-box input:focus { width: 180px; }
+            .menu-toggle { display: block; }
+            .hero-banner { height: 70vh; min-height: 500px; }
+            .hero-title { font-size: 28px; }
+            .hero-desc { font-size: 14px; }
+            .hero-buttons { flex-direction: column; }
+            .btn { padding: 12px 20px; font-size: 14px; justify-content: center; }
+            .movie-card { width: 160px; }
+            .movie-poster { height: 240px; }
+            .section { padding: 25px 4%; }
+            .section-title { font-size: 18px; }
+            .detail-title { font-size: 24px; }
+            .detail-meta { gap: 10px; }
+            .download-table th, .download-table td { padding: 10px; font-size: 12px; }
+            .carousel-btn { display: none; }
+        }
+        @media (max-width: 480px) {
+            .movie-card { width: 140px; }
+            .movie-poster { height: 210px; }
+            .movie-info { padding: 10px; }
+            .movie-name { font-size: 13px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar" id="navbar">
+        <a href="#" class="logo" onclick="showHome()">
+            <i class="fas fa-film"></i>
+            Film<span>.lk</span>
+        </a>
+        <ul class="nav-links">
+            <li><a href="#" class="active" onclick="showHome()">මුල් පිටුව</a></li>
+            <li><a href="#movies">චිත්‍රපට</a></li>
+            <li><a href="#trending">ට්‍රෙන්ඩිං</a></li>
+            <li><a href="#top-rated">ඉහළම ශ්‍රේණිගත</a></li>
+            <li><a href="#recent">නවතම</a></li>
+        </ul>
+        <div class="nav-right">
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" placeholder="සොයන්න..." id="searchInput" onkeyup="searchMovies()">
+            </div>
+            <div class="nav-icons">
+                <div style="position:relative;">
+                    <i class="fas fa-heart" onclick="openWatchlist()"></i>
+                    <span class="watchlist-count" id="watchlistCount">0</span>
+                </div>
+                <i class="fas fa-user"></i>
+                <i class="fas fa-bars menu-toggle" onclick="toggleMobileMenu()"></i>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Home Page -->
+    <div id="homePage">
+        <!-- Hero -->
+        <section class="hero-banner">
+            <div class="hero-content">
+                <span class="hero-badge">Featured</span>
+                <h1 class="hero-title">The Dark Knight</h1>
+                <div class="hero-meta">
+                    <span class="rating"><i class="fas fa-star"></i> 9.0 IMDb</span>
+                    <span><i class="fas fa-clock"></i> 152 min</span>
+                    <span><i class="fas fa-calendar"></i> 2008</span>
+                    <span><i class="fas fa-film"></i> 4K</span>
+                </div>
+                <p class="hero-desc">
+                    බැට්මෑන් තම නගරය ආරක්ෂා කිරීමට ජෝකර් නම් අපරාධකරුවාට එරෙහිව සටන් කරයි. 
+                    මෙය ක්‍රියාදාම, අපරාධ චිත්‍රපටයකි.
+                </p>
+                <div class="hero-buttons">
+                    <button class="btn btn-primary" onclick="playMovie('The Dark Knight')">
+                        <i class="fas fa-play"></i> දැන් නරඹන්න
+                    </button>
+                    <button class="btn btn-secondary" onclick="downloadMovie('The Dark Knight')">
+                        <i class="fas fa-download"></i> බාගත කරන්න
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Categories -->
+        <section class="categories-section">
+            <div class="categories-scroll">
+                <div class="category-chip active" onclick="filterCategory('all')">සියලුම</div>
+                <div class="category-chip" onclick="filterCategory('action')">ක්‍රියාදාම</div>
+                <div class="category-chip" onclick="filterCategory('horror')">බියගැන්වීම</div>
+                <div class="category-chip" onclick="filterCategory('comedy')">හාස්‍ය</div>
+                <div class="category-chip" onclick="filterCategory('adventure')">සාහසික</div>
+                <div class="category-chip" onclick="filterCategory('animation')">ඇනිමේෂන්</div>
+                <div class="category-chip" onclick="filterCategory('drama')">නාට්‍ය</div>
+                <div class="category-chip" onclick="filterCategory('sci-fi')">විද්‍යා ප්‍රබන්ධ</div>
+                <div class="category-chip" onclick="filterCategory('thriller')">ත්‍රාසක</div>
+                <div class="category-chip" onclick="filterCategory('romance')">රොමාන්තික</div>
+            </div>
+        </section>
+
+        <!-- Latest Movies -->
+        <section class="section" id="movies">
+            <div class="section-header">
+                <h2 class="section-title"><i class="fas fa-clock"></i> නවතම චිත්‍රපට</h2>
+                <a href="#" class="see-all">සියලුම බලන්න <i class="fas fa-chevron-right"></i></a>
+            </div>
+            <div class="movie-carousel">
+                <button class="carousel-btn prev" onclick="scrollRow('latest', -1)"><i class="fas fa-chevron-left"></i></button>
+                <div class="movie-row" id="latestRow"></div>
+                <button class="carousel-btn next" onclick="scrollRow('latest', 1)"><i class="fas fa-chevron-right"></i></button>
+            </div>
+        </section>
+
+        <!-- Trending -->
+        <section class="section" id="trending" style="background: var(--bg2);">
+            <div class="section-header">
+                <h2 class="section-title"><i class="fas fa-fire"></i> ට්‍රෙන්ඩිං චිත්‍රපට</h2>
+                <a href="#" class="see-all">සියලුම බලන්න <i class="fas fa-chevron-right"></i></a>
+            </div>
+            <div class="movie-carousel">
+                <button class="carousel-btn prev" onclick="scrollRow('trending', -1)"><i class="fas fa-chevron-left"></i></button>
+                <div class="movie-row" id="trendingRow"></div>
+                <button class="carousel-btn next" onclick="scrollRow('trending', 1)"><i class="fas fa-chevron-right"></i></button>
+            </div>
+        </section>
+
+        <!-- Top Rated -->
+        <section class="section" id="top-rated">
+            <div class="section-header">
+                <h2 class="section-title"><i class="fas fa-star"></i> ඉහළම ශ්‍රේණිගත</h2>
+                <a href="#" class="see-all">සියලුම බලන්න <i class="fas fa-chevron-right"></i></a>
+            </div>
+            <div class="movie-carousel">
+                <button class="carousel-btn prev" onclick="scrollRow('toprated', -1)"><i class="fas fa-chevron-left"></i></button>
+                <div class="movie-row" id="topratedRow"></div>
+                <button class="carousel-btn next" onclick="scrollRow('toprated', 1)"><i class="fas fa-chevron-right"></i></button>
+            </div>
+        </section>
+
+        <!-- Recently Added -->
+        <section class="section" id="recent" style="background: var(--bg2);">
+            <div class="section-header">
+                <h2 class="section-title"><i class="fas fa-plus-circle"></i> මෑතකදී එකතු කළ</h2>
+                <a href="#" class="see-all">සියලුම බලන්න <i class="fas fa-chevron-right"></i></a>
+            </div>
+            <div class="movie-carousel">
+                <button class="carousel-btn prev" onclick="scrollRow('recent', -1)"><i class="fas fa-chevron-left"></i></button>
+                <div class="movie-row" id="recentRow"></div>
+                <button class="carousel-btn next" onclick="scrollRow('recent', 1)"><i class="fas fa-chevron-right"></i></button>
+            </div>
+        </section>
+    </div>
+
+    <!-- Movie Detail Page -->
+    <div class="movie-detail" id="movieDetail">
+        <div class="detail-hero" id="detailHero" style="background-image: url('https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=1920');">
+            <div class="detail-content">
+                <div class="detail-poster">
+                    <img id="detailPoster" src="" alt="">
+                </div>
+                <div class="detail-info">
+                    <h1 class="detail-title" id="detailTitle">Movie Title</h1>
+                    <div class="detail-meta">
+                        <span class="detail-meta-item rating"><i class="fas fa-star"></i> <span id="detailRating">8.5</span></span>
+                        <span class="detail-meta-item"><i class="fas fa-calendar"></i> <span id="detailYear">2023</span></span>
+                        <span class="detail-meta-item"><i class="fas fa-clock"></i> <span id="detailRuntime">120 min</span></span>
+                        <span class="detail-meta-item"><i class="fas fa-globe"></i> <span id="detailLang">English</span></span>
+                    </div>
+                    <div class="detail-tags" id="detailTags">
+                        <span class="detail-tag">Action</span>
+                        <span class="detail-tag">Adventure</span>
+                    </div>
+                    <p class="detail-desc" id="detailDesc">මෙය චිත්‍රපටයේ කතාවයි...</p>
+                    <div class="detail-buttons">
+                        <button class="btn btn-primary" onclick="playMovie()">
+                            <i class="fas fa-play"></i> දැන් නරඹන්න
+                        </button>
+                        <button class="btn btn-secondary" onclick="addToWatchlist()">
+                            <i class="fas fa-heart"></i> Watchlist එකට එකතු කරන්න
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cast -->
+        <section class="cast-section">
+            <div class="section-header">
+                <h2 class="section-title"><i class="fas fa-users"></i> රංගන ශිල්පීන්</h2>
+            </div>
+            <div class="cast-grid" id="castGrid"></div>
+        </section>
+
+        <!-- Screenshots -->
+        <section class="section" style="background: var(--bg2);">
+            <div class="section-header">
+                <h2 class="section-title"><i class="fas fa-images"></i> තිර රූ</h2>
+            </div>
+            <div class="screenshots-grid" id="screenshotsGrid"></div>
+        </section>
+
+        <!-- Download -->
+        <section class="download-section">
+            <div class="section-header">
+                <h2 class="section-title"><i class="fas fa-download"></i> බාගත කිරීමේ විකල්ප</h2>
+            </div>
+            <table class="download-table">
+                <thead>
+                    <tr><th>ගුණාත්මකභාවය</th><th>ප්‍රමාණය</th><th>ආකෘතිය</th><th>බාගත කරන්න</th></tr>
+                </thead>
+                <tbody id="downloadTable"></tbody>
+            </table>
+        </section>
+
+        <!-- Related -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title"><i class="fas fa-film"></i> අදාළ චිත්‍රපට</h2>
+            </div>
+            <div class="movie-row" id="relatedRow"></div>
+        </section>
+
+        <!-- Comments -->
+        <section class="comments-section" style="background: var(--bg2);">
+            <div class="section-header">
+                <h2 class="section-title"><i class="fas fa-comments"></i> අදහස්</h2>
+            </div>
+            <div class="comment-form">
+                <textarea class="comment-input" rows="2" placeholder="ඔබේ අදහස ප්‍රකාශ කරන්න..."></textarea>
+                <button class="btn btn-primary" style="align-self: flex-end;"><i class="fas fa-paper-plane"></i> පළ කරන්න</button>
+            </div>
+            <div class="comment-list" id="commentList"></div>
+        </section>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer" id="footer">
+        <div class="footer-grid">
+            <div class="footer-col">
+                <a href="#" class="logo" style="margin-bottom: 20px; display: inline-flex;">
+                    <i class="fas fa-film"></i>
+                    Film<span>.lk</span>
+                </a>
+                <p style="color: var(--gray); font-size: 14px; line-height: 1.7;">
+                    ශ්‍රී ලංකාවේ විශාලතම සිංහල චිත්‍රපට බාගත කිරීමේ වෙබ් අඩවිය. 
+                    උසස් ගුණාත්මකභාවයෙන් යුත් චිත්‍රපට නොමිලේ නරඹන්න.
+                </p>
+            </div>
+            <div class="footer-col">
+                <h4>සම්බන්ධ වන්න</h4>
+                <ul>
+                    <li><a href="#"><i class="fab fa-facebook"></i> Facebook</a></li>
+                    <li><a href="#"><i class="fab fa-telegram"></i> Telegram</a></li>
+                    <li><a href="#"><i class="fab fa-whatsapp"></i> WhatsApp</a></li>
+                    <li><a href="#"><i class="fab fa-youtube"></i> YouTube</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>වර්ග</h4>
+                <ul>
+                    <li><a href="#">ක්‍රියාදාම</a></li>
+                    <li><a href="#">බියගැන්වීම</a></li>
+                    <li><a href="#">හාස්‍ය</a></li>
+                    <li><a href="#">සාහසික</a></li>
+                    <li><a href="#">ඇනිමේෂන්</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>උදව්</h4>
+                <ul>
+                    <li><a href="#">අපි ගැන</a></li>
+                    <li><a href="#">සම්බන්ධතාවය</a></li>
+                    <li><a href="#">DMCA</a></li>
+                    <li><a href="#">ප්‍රතිපත්ති</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p> Film.lk - සියලුම හිමිකම් ඇවිරිණි.</p>
+        </div>
+    </footer>
+
+    <!-- Watchlist Modal -->
+    <div class="modal-overlay" id="watchlistModal" onclick="closeWatchlist(event)">
+        <div class="modal" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3><i class="fas fa-heart" style="color: var(--red);"></i> මගේ Watchlist</h3>
+                <button class="modal-close" onclick="closeWatchlist()">&times;</button>
+            </div>
+            <div class="modal-body" id="watchlistBody">
+                <div class="watchlist-empty">
+                    <i class="fas fa-heart-broken"></i>
+                    <p>Watchlist එක හිස්ය</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast"><i class="fas fa-check-circle"></i><span id="toastMsg">Success!</span></div>
+
+    <script>
+        // Movie Data
+        const movies = [
+            { id: 1, title: "The Dark Knight", year: 2008, rating: 9.0, quality: "4K", lang: "English", runtime: "152 min", genre: "action", poster: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=400", new: false, top: true, desc: "බැට්මෑන් තම නගරය ආරක්ෂා කිරීමට ජෝකර් නම් අපරාධකරුවාට එරෙහිව සටන් කරයි." },
+            { id: 2, title: "Inception", year: 2010, rating: 8.8, quality: "4K", lang: "English", runtime: "148 min", genre: "sci-fi", poster: "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=400", new: false, top: true, desc: "සිහින තුළට සිහින ඇතුළත් කරමින් මොළයේ ගැඹුරුම ස්ථර වෙත ගමන් කරයි." },
+            { id: 3, title: "Interstellar", year: 2014, rating: 8.7, quality: "4K", lang: "English", runtime: "169 min", genre: "sci-fi", poster: "https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=400", new: false, top: true, desc: "පෘථිවියේ අනාගතය අනතුරේ වන විට අභ්‍යවකාශ ගවේෂණයක් ආරම්භ වේ." },
+            { id: 4, title: "Avengers: Endgame", year: 2019, rating: 8.4, quality: "4K", lang: "English", runtime: "181 min", genre: "action", poster: "https://images.unsplash.com/photo-1626814026160-2237a95fc5a0?w=400", new: false, top: true, desc: "අවේන්ජර්ස් කණ්ඩායම තනෝස්ගේ විනාශයෙන් පසු ලෝකය ගොඩනැංවීමට සටන් කරයි." },
+            { id: 5, title: "Dune: Part Two", year: 2024, rating: 8.9, quality: "4K", lang: "English", runtime: "166 min", genre: "sci-fi", poster: "https://images.unsplash.com/photo-1541963463532-d68292c34b19?w=400", new: true, top: true, desc: "පෝල් ඇට්‍රයිඩ්ස් අරාක්කිස් වැනි ග්‍රහලෝකයේ තම ඉරණම සොයා ගමන් කරයි." },
+            { id: 6, title: "Oppenheimer", year: 2023, rating: 8.6, quality: "4K", lang: "English", runtime: "180 min", genre: "drama", poster: "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=400", new: true, top: true, desc: "ඇමරිකානු භෞතික විද්‍යාඥ ජේ. රොබට් ඔපන්හයිමර්ගේ ජීවිත කතාව." },
+            { id: 7, title: "The Conjuring", year: 2013, rating: 7.5, quality: "1080p", lang: "English", runtime: "112 min", genre: "horror", poster: "https://images.unsplash.com/photo-1509347528160-9a9e33742cdb?w=400", new: false, top: false, desc: "පැරනි ගොඩනැගිල්ලක ඇති අමානුෂික ශක්තියක් පිළිබඳ සත්‍ය කතාව." },
+            { id: 8, title: "Spider-Man: No Way Home", year: 2021, rating: 8.2, quality: "4K", lang: "English", runtime: "148 min", genre: "action", poster: "https://images.unsplash.com/photo-1635805737707-575885ab0820?w=400", new: false, top: true, desc: "ස්පයිඩර්-මෑන්ගේ හැඳුනුම්පත ලෝකයට අහුවූ විට ඔහුට සිදුවන දේ." },
+            { id: 9, title: "Joker", year: 2019, rating: 8.4, quality: "4K", lang: "English", runtime: "122 min", genre: "drama", poster: "https://images.unsplash.com/photo-1533488765986-dfa2a9939acd?w=400", new: false, top: true, desc: "ආර්තර් ෆ්ලෙක් නම් හාස්‍ය රංගන ශිල්පියා ජෝකර් බවට පරිවර්තනය වීම." },
+            { id: 10, title: "John Wick 4", year: 2023, rating: 7.8, quality: "4K", lang: "English", runtime: "169 min", genre: "action", poster: "https://images.unsplash.com/photo-1594909122849-11daa2a0cf2b?w=400", new: true, top: false, desc: "ජෝන් වික් තම නිදහස සඳහා අවසාන සටනට මුහුණ දෙයි." },
+            { id: 11, title: "The Super Mario Bros", year: 2023, rating: 7.1, quality: "4K", lang: "English", runtime: "92 min", genre: "animation", poster: "https://images.unsplash.com/photo-1612036782180-6f0b6cd846fe?w=400", new: true, top: false, desc: "මාරියෝ සහ ලුයිජි Mushroom Kingdom වෙත ගමන් කරති." },
+            { id: 12, title: "Barbie", year: 2023, rating: 7.0, quality: "4K", lang: "English", runtime: "114 min", genre: "comedy", poster: "https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?w=400", new: true, top: false, desc: "බාබි සහ කෙන් යථාර්ථ ලෝකයට පැමිණෙති." },
+        ];
+
+        const castData = [
+            { name: "Robert Downey Jr.", role: "Tony Stark", img: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200" },
+            { name: "Chris Evans", role: "Steve Rogers", img: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200" },
+            { name: "Scarlett Johansson", role: "Natasha", img: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200" },
+            { name: "Mark Ruffalo", role: "Bruce Banner", img: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200" },
+            { name: "Chris Hemsworth", role: "Thor", img: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200" },
+        ];
+
+        const screenshots = [
+            "https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=600",
+            "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=600",
+            "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=600",
+            "https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=600",
+        ];
+
+        const commentsData = [
+            { author: "සඳුන්", text: "මෙම චිත්‍රපටය ඉතාමත් විශිෂ්ටයි! ක්‍රියාදාම දර්ශන අසීරුවෙන් නිර්මාණය කර ඇත.", time: "2 පැයකට පෙර" },
+            { author: "කමල්", text: "4K ගුණාත්මකභාවය ඉතාමත් හොඳයි. බාගත කිරීමේ වේගයත් හොඳයි.", time: "5 පැයකට පෙර" },
+            { author: "නිමල්", text: "අවසානය ඉතාමත් ආශ්චර්යමත්. තවත් මෙවැනි චිත්‍රපට දාන්න.", time: "1 දිනකට පෙර" },
+        ];
+
+        let watchlist = JSON.parse(localStorage.getItem('watchlist')) || [];
+        let currentMovie = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            renderMovies();
+            renderCast();
+            renderScreenshots();
+            renderComments();
+            renderDownloads();
+            updateWatchlistCount();
+            
+            window.addEventListener('scroll', function() {
+                const navbar = document.getElementById('navbar');
+                if (window.scrollY > 50) navbar.classList.add('scrolled');
+                else navbar.classList.remove('scrolled');
+            });
+        });
+
+        // Create Movie Card
+        function createMovieCard(movie) {
+            const isFav = watchlist.includes(movie.id);
+            return `<div class="movie-card" onclick="showMovieDetail(${movie.id})">
+                <div class="movie-poster">
+                    <img src="${movie.poster}" alt="${movie.title}" loading="lazy">
+                    ${movie.new ? '<span class="new-badge">New</span>' : ''}
+                    ${movie.top ? `<span class="imdb-badge"><i class="fas fa-star"></i> ${movie.rating}</span>` : ''}
+                    <span class="quality-badge">${movie.quality}</span>
+                    <button class="fav-btn ${isFav ? 'active' : ''}" onclick="event.stopPropagation(); toggleWatchlist(${movie.id})" title="Watchlist">
+                        <i class="fas fa-heart"></i>
+                    </button>
+                    <div class="movie-overlay">
+                        <div class="overlay-buttons">
+                            <button class="overlay-btn watch" onclick="event.stopPropagation(); playMovie('${movie.title}')"><i class="fas fa-play"></i> නරඹන්න</button>
+                            <button class="overlay-btn download" onclick="event.stopPropagation(); downloadMovie('${movie.title}')"><i class="fas fa-download"></i> බාගත</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="movie-info">
+                    <h3 class="movie-name">${movie.title}</h3>
+                    <div class="movie-meta">
+                        <div class="movie-meta-left">
+                            <span class="movie-rating"><i class="fas fa-star"></i> ${movie.rating}</span>
+                            <span>${movie.year}</span>
+                        </div>
+                        <span class="movie-lang">${movie.lang}</span>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        // Render Movies
+        function renderMovies() {
+            const latest = movies.slice(0, 6);
+            const trending = [...movies].sort((a,b) => b.rating - a.rating).slice(0, 6);
+            const toprated = [...movies].filter(m => m.rating >= 8.5).slice(0, 6);
+            const recent = movies.filter(m => m.new).slice(0, 6);
+
+            document.getElementById('latestRow').innerHTML = latest.map(createMovieCard).join('');
+            document.getElementById('trendingRow').innerHTML = trending.map(createMovieCard).join('');
+            document.getElementById('topratedRow').innerHTML = toprated.map(createMovieCard).join('');
+            document.getElementById('recentRow').innerHTML = recent.map(createMovieCard).join('');
+        }
+
+        // Scroll Row
+        function scrollRow(rowId, direction) {
+            const row = document.getElementById(rowId + 'Row');
+            row.scrollBy({ left: direction * 720, behavior: 'smooth' });
+        }
+
+        // Show Movie Detail
+        function showMovieDetail(id) {
+            currentMovie = movies.find(m => m.id === id);
+            if (!currentMovie) return;
+
+            document.getElementById('homePage').style.display = 'none';
+            document.getElementById('footer').style.display = 'none';
+            document.getElementById('movieDetail').classList.add('active');
+            window.scrollTo(0, 0);
+
+            document.getElementById('detailTitle').textContent = currentMovie.title;
+            document.getElementById('detailRating').textContent = currentMovie.rating;
+            document.getElementById('detailYear').textContent = currentMovie.year;
+            document.getElementById('detailRuntime').textContent = currentMovie.runtime;
+            document.getElementById('detailLang').textContent = currentMovie.lang;
+            document.getElementById('detailDesc').textContent = currentMovie.desc;
+            document.getElementById('detailPoster').src = currentMovie.poster;
+            document.getElementById('detailHero').style.backgroundImage = `url('${currentMovie.poster}')`;
+
+            document.getElementById('detailTags').innerHTML = `
+                <span class="detail-tag">${currentMovie.genre}</span>
+                <span class="detail-tag">${currentMovie.quality}</span>
+                <span class="detail-tag">${currentMovie.lang}</span>
+            `;
+
+            const related = movies.filter(m => m.genre === currentMovie.genre && m.id !== currentMovie.id).slice(0, 5);
+            document.getElementById('relatedRow').innerHTML = related.map(createMovieCard).join('');
+        }
+
+        function showHome() {
+            document.getElementById('movieDetail').classList.remove('active');
+            document.getElementById('homePage').style.display = 'block';
+            document.getElementById('footer').style.display = 'block';
+            window.scrollTo(0, 0);
+        }
+
+        // Cast
+        function renderCast() {
+            document.getElementById('castGrid').innerHTML = castData.map(c => `
+                <div class="cast-card">
+                    <div class="cast-img"><img src="${c.img}" alt="${c.name}"></div>
+                    <div class="cast-name">${c.name}</div>
+                    <div class="cast-role">${c.role}</div>
+                </div>
+            `).join('');
+        }
+
+        // Screenshots
+        function renderScreenshots() {
+            document.getElementById('screenshotsGrid').innerHTML = screenshots.map(s => `
+                <div class="screenshot"><img src="${s}" alt="Screenshot"></div>
+            `).join('');
+        }
+
+        // Downloads
+        function renderDownloads() {
+            const downloads = [
+                { quality: "4K", size: "15.2 GB", format: "MKV", res: "2160p" },
+                { quality: "1080p", size: "8.5 GB", format: "MKV", res: "1080p" },
+                { quality: "720p", size: "4.2 GB", format: "MP4", res: "720p" },
+                { quality: "480p", size: "1.8 GB", format: "MP4", res: "480p" },
+            ];
+            document.getElementById('downloadTable').innerHTML = downloads.map(d => `
+                <tr>
+                    <td><span class="quality-tag quality-${d.quality === '4K' ? '4k' : d.quality}">${d.quality}</span></td>
+                    <td>${d.size}</td>
+                    <td>${d.format}</td>
+                    <td><button class="download-btn-sm" onclick="downloadMovie('${d.quality}')"><i class="fas fa-download"></i> බාගත</button></td>
+                </tr>
+            `).join('');
+        }
+
+        // Comments
+        function renderComments() {
+            document.getElementById('commentList').innerHTML = commentsData.map(c => `
+                <div class="comment-item">
+                    <div class="comment-header">
+                        <span class="comment-author">
+                            <span class="comment-avatar">${c.author[0]}</span>
+                            ${c.author}
+                        </span>
+                        <span class="comment-time">${c.time}</span>
+                    </div>
+                    <div class="comment-text">${c.text}</div>
+                </div>
+            `).join('');
+        }
+
+        // Watchlist
+        function toggleWatchlist(id) {
+            const index = watchlist.indexOf(id);
+            if (index > -1) {
+                watchlist.splice(index, 1);
+                showToast('Watchlist එකෙන් ඉවත් කරන ලදී');
+            } else {
+                watchlist.push(id);
+                showToast('Watchlist එකට එකතු කරන ලදී');
+            }
+            localStorage.setItem('watchlist', JSON.stringify(watchlist));
+            updateWatchlistCount();
+            renderMovies();
+        }
+
+        function addToWatchlist() {
+            if (currentMovie) {
+                if (!watchlist.includes(currentMovie.id)) {
+                    watchlist.push(currentMovie.id);
+                    localStorage.setItem('watchlist', JSON.stringify(watchlist));
+                    updateWatchlistCount();
+                    showToast('Watchlist එකට එකතු කරන ලදී');
+                } else {
+                    showToast('දැනටමත් Watchlist එකේ ඇත');
+                }
+            }
+        }
+
+        function updateWatchlistCount() {
+            document.getElementById('watchlistCount').textContent = watchlist.length;
+        }
+
+        function openWatchlist() {
+            const modal = document.getElementById('watchlistModal');
+            const body = document.getElementById('watchlistBody');
+            modal.classList.add('active');
+            
+            if (watchlist.length === 0) {
+                body.innerHTML = `<div class="watchlist-empty"><i class="fas fa-heart-broken"></i><p>Watchlist එක හිස්ය</p></div>`;
+                return;
+            }
+            
+            const watchlistMovies = movies.filter(m => watchlist.includes(m.id));
+            body.innerHTML = `<div class="movie-row" style="flex-wrap: wrap;">${watchlistMovies.map(createMovieCard).join('')}</div>`;
+        }
+
+        function closeWatchlist(e) {
+            if (!e || e.target === document.getElementById('watchlistModal')) {
+                document.getElementById('watchlistModal').classList.remove('active');
+            }
+        }
+
+        // Category Filter
+        function filterCategory(category) {
+            document.querySelectorAll('.category-chip').forEach(c => c.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            if (category === 'all') {
+                renderMovies();
+                return;
+            }
+            
+            const filtered = movies.filter(m => m.genre === category);
+            document.getElementById('latestRow').innerHTML = filtered.slice(0, 6).map(createMovieCard).join('');
+            document.getElementById('trendingRow').innerHTML = filtered.slice(0, 6).map(createMovieCard).join('');
+            document.getElementById('topratedRow').innerHTML = filtered.slice(0, 6).map(createMovieCard).join('');
+            document.getElementById('recentRow').innerHTML = filtered.slice(0, 6).map(createMovieCard).join('');
+        }
+
+        // Search
+        function searchMovies() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            if (!query) { renderMovies(); return; }
+            
+            const filtered = movies.filter(m => m.title.toLowerCase().includes(query) || m.genre.includes(query));
+            document.getElementById('latestRow').innerHTML = filtered.map(createMovieCard).join('');
+            document.getElementById('trendingRow').innerHTML = filtered.map(createMovieCard).join('');
+            document.getElementById('topratedRow').innerHTML = filtered.map(createMovieCard).join('');
+            document.getElementById('recentRow').innerHTML = filtered.map(createMovieCard).join('');
+        }
+
+        // Actions
+        function playMovie(title) {
+            showToast(`"${title}" නැරඹීම ආරම්භ වේ...`);
+        }
+
+        function downloadMovie(quality) {
+            showToast(`${quality} බාගත කිරීම ආරම්භ වේ...`);
+        }
+
+        // Toast
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = message;
+            toast.style.display = 'flex';
+            setTimeout(() => { toast.style.display = 'none'; }, 3000);
+        }
+
+        // Mobile Menu
+        function toggleMobileMenu() {
+            showToast('Mobile menu එකක් එකතු කරන්න');
+        }
+    </script>
+</body>
+</html>'''
+
+with open('/mnt/agents/output/film_lk.html', 'w', encoding='utf-8') as f:
+    f.write(html_code)
+
+print("✅ File saved successfully!")
+print(f"📁 File size: {len(html_code):,} characters")
+print("\n🎬 Film.lk Features:")
+features = [
+    "Black (#0D0D0D) background with Deep Red (#E50914) primary color",
+    "Responsive navbar with Film.lk logo",
+    "Search bar with real-time filtering",
+    "Category chips (Action, Horror, Comedy, etc.)",
+    "Featured Movie Banner (Hero section)",
+    "Latest Movies, Trending, Top Rated, Recently Added sections",
+    "Movie cards with Poster, Name, Year, IMDb Rating, Quality, Language",
+    "Watch Now & Download overlay buttons on hover",
+    "Favorite/Watchlist functionality with localStorage",
+    "Movie Detail page with Cast, Screenshots, Download options",
+    "Comments section",
+    "Related Movies",
+    "Mobile responsive design",
+    "Smooth animations and transitions",
+    "Toast notifications",
+    "Dark mode (default)",
+    "'New' badge and 'Top IMDb' badge"
+]
+for i, feature in enumerate(features, 1):
+    print(f"  {i}. {feature}")
